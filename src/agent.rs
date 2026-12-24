@@ -39,7 +39,7 @@ pub fn instructions() -> String {
 }
 
 pub fn tools() -> Vec<Json> {
-    let table = json!({"type": "string", "description": "The table's id, from list_tables or create_table."});
+    let table = json!{"type": "string", "description": "The table's id, from list_tables or create_table."};
     let rows = json!({
         "type": "array",
         "items": {"type": "array", "items": {"type": ["string", "number", "boolean", "null"]}},
@@ -48,12 +48,12 @@ pub fn tools() -> Vec<Json> {
             text. null leaves a cell as it is and \"\" empties it."
     });
     let named = Tint::ALL.map(Tint::name).join(", ");
-    let tint = |what: &str, shades: &str| {
+    let tint = |what: &str| {
         json!({
             "type": ["string", "null"],
             "description": format!(
-                "{what} color: {named}, which suit light and dark mode.{shades} Black and White \
-                 stay the same in both."
+                "{what} color: {named}, which suit light and dark mode, or a fixed one: Black, \
+                 White, or a Tailwind color such as \"Sky 400\"."
             ),
         })
     };
@@ -124,12 +124,8 @@ pub fn tools() -> Vec<Json> {
                 "bold": {"type": "boolean"},
                 "italic": {"type": "boolean"},
                 "align": {"enum": ["Left", "Center", "Right", null]},
-                "color": tint("Text", ""),
-                "fill": tint(
-                    "Background",
-                    " Each also comes Pale, Medium or Deep, such as \"Deep Blue\"; the plain name \
-                     is the Light shade.",
-                ),
+                "color": tint("Text"),
+                "fill": tint("Background"),
                 "format": {"enum": ["Auto", "Number", "Currency", "Percent", "Date", "Text"]},
                 "decimals": {"type": ["integer", "null"], "minimum": 0, "maximum": 10},
             }),
@@ -315,14 +311,13 @@ fn not_typing(app: &App, i: usize) -> Result<(), String> {
     if i == app.open && app.editing.is_some() {
         return Err("The person is typing in a cell of this table. Try again shortly.".into());
     }
-    Ok(())
-}
+    Ok(()}
 
 fn rect(range: &str) -> Result<Rect, String> {
     let input = format!("={}", range.trim());
     match parse::references(&input)[..] {
         [(r, ref span)] if *span == (1..input.len()) => Ok(r.rect()),
-        _ => Err(format!(
+        _ => Err(format(
             "{range:?} isn’t a range. Write one like B2 or A1:D20."
         )),
     }
@@ -535,14 +530,6 @@ fn format(app: &mut App, a: Restyle, tx: &mut Tx) -> Reply {
             a.range.trim()
         ));
     }
-    let tailwind = |t: Option<Option<Tint>>| matches!(t, Some(Some(Tint::Tailwind { .. })));
-    if tailwind(a.color) || tailwind(a.fill) {
-        return Err(
-            "Tailwind colors are only kept on cells that already had them. Use one like \
-                    Green or Deep Blue."
-                .into(),
-        );
-    }
     if a.decimals.flatten().is_some_and(|d| d > 10) {
         return Err("decimals goes up to 10.".into());
     }
@@ -598,7 +585,7 @@ fn sort(app: &mut App, a: Sort, tx: &mut Tx) -> Reply {
             let r = rect(range)?;
             let (cols, rows) = sheet.used();
             if !(r.min.col..=r.max.col).contains(&col) {
-                return Err(format!("{r} doesn’t include column {}.", col_name(col)));
+                return Err(format!("{} doesn’t include column {}.", r, col_name(col)));
             }
             let max = Pos::new(
                 r.max.col.min(cols.max(1) - 1),
